@@ -315,7 +315,7 @@ export class MissionControlHUD {
             <h4>${t.cards.vegetationTitle}</h4>
             <p class="caveat-banner warning">${t.cards.vegetationCaveat}</p>
             <div class="metrics-grid-cards">
-              <div class="metric-card"><div class="metric-label">NDVI / EVI Proxy</div><div class="metric-value">${vegetation?.ndviProxy ?? '--'} / ${vegetation?.eviProxy ?? '--'}</div></div>
+              <div class="metric-card"><div class="metric-label">${vegetation?.ndviObservedMonths ? 'NDVI (MODIS observed)' : 'NDVI proxy (not satellite)'} / EVI proxy</div><div class="metric-value">${vegetation?.ndviProxy ?? '--'} / ${vegetation?.eviProxy ?? '--'}</div></div>
               <div class="metric-card"><div class="metric-label">${isFa ? 'همبستگی با بارش (r)' : 'Precip Correlation (r)'}</div><div class="metric-value">${vegetation?.precipVegCorrelation ?? '--'}</div></div>
               <div class="metric-card"><div class="metric-label">${isFa ? 'همبستگی با دما (r)' : 'Temp Correlation (r)'}</div><div class="metric-value">${vegetation?.tempVegCorrelation ?? '--'}</div></div>
               <div class="metric-card"><div class="metric-label">${isFa ? 'کاربری زمین منطقه (برآورد)' : 'Regional Land Cover Mix'}</div><div class="metric-value" style="font-size:13px">${isFa ? `پوشش سبز ${vegetation?.landCoverSummary.vegetatedIrrigatedPct}% | بایر ${vegetation?.landCoverSummary.bareAridPct}% | شهری ${vegetation?.landCoverSummary.urbanBuiltPct}% | آب ${vegetation?.landCoverSummary.waterWetlandPct}%` : `Veg ${vegetation?.landCoverSummary.vegetatedIrrigatedPct}% | Arid ${vegetation?.landCoverSummary.bareAridPct}% | Urban ${vegetation?.landCoverSummary.urbanBuiltPct}% | Water ${vegetation?.landCoverSummary.waterWetlandPct}%`}</div></div>

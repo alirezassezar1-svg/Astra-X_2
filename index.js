@@ -1,5 +1,5 @@
 import { KHUZESTAN_REGIONS } from './regions.js';
-import { fetchAirQualityAdapter, fetchHistoricalAdapter, fetchNasaEonetAdapter, fetchNasaPowerAdapter, fetchWeatherAdapter, } from './dataEngine.js';
+import { fetchAirQualityAdapter, fetchHistoricalAdapter, fetchModisNdviAdapter, fetchNasaEonetAdapter, fetchNasaPowerAdapter, fetchWeatherAdapter, } from './dataEngine.js';
 import { evaluateAndCorrectForecast } from './forecastEngine.js';
 import { analyzeDrought, analyzeDust, analyzeExtendedOutlook, analyzeFire, analyzeHeat, analyzeVegetationAndLand, analyzeWaterAndWetlands, } from './scientificEngine.js';
 import { MissionControlHUD } from './MissionControlHUD.js';
@@ -57,6 +57,11 @@ class AstraXOrchestrator {
             options.setAppDescription('Khuzestan Earth & Weather Intelligence');
             options.xrButton.showEnterSimulatorButton = true;
             options.xrButton.startSimulatorText = '3D XR Simulator';
+            // Hide the simulator's tutorial/settings overlays (they covered the dashboard on phones).
+            options.simulator.instructions.enabled = false;
+            options.simulator.instructions.overlayEnabled = false;
+            options.simulator.simulatorSettingsPanel.enabled = false;
+            options.simulator.handPosePanel.enabled = false;
             xb.add(this.globeScript);
             xb.add(this.spatialDeck);
             void xb.init(options);
@@ -162,9 +167,10 @@ class AstraXOrchestrator {
                 isStale: true,
                 metadata: weatherRaw.metadata,
             };
+            const modisNdvi = await fetchModisNdviAdapter(region.lat, region.lon);
             const heat = analyzeHeat(region, correctedWeather, safeHistory, safePower);
             const drought = analyzeDrought(region, correctedWeather, safeHistory, safePower);
-            const vegetation = analyzeVegetationAndLand(region, safeHistory, safePower);
+            const vegetation = analyzeVegetationAndLand(region, safeHistory, safePower, modisNdvi);
             const dust = analyzeDust(region, correctedWeather, safeAir, safePower);
             const fire = analyzeFire(region, correctedWeather, safeEonet);
             const water = analyzeWaterAndWetlands(region, safeHistory, safePower);

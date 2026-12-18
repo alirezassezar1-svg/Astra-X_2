@@ -30,6 +30,22 @@ export function saturationVaporPressure(tempC) {
 }
 
 /**
+ * Extraterrestrial radiation Ra (MJ/m²/day) — FAO-56 Eq. 21-25.
+ */
+export function computeExtraterrestrialRadiation(latDeg, doy) {
+  const phi = (latDeg * Math.PI) / 180;
+  const dr = 1 + 0.033 * Math.cos(((2 * Math.PI) / 365) * doy);
+  const solarDec = 0.409 * Math.sin(((2 * Math.PI) / 365) * doy - 1.39);
+  const cosWs = Math.max(-1, Math.min(1, -Math.tan(phi) * Math.tan(solarDec)));
+  const ws = Math.acos(cosWs);
+  const Gsc = 0.0820; // MJ/m²/min
+  return ((24 * 60) / Math.PI) * Gsc * dr * (
+    ws * Math.sin(phi) * Math.sin(solarDec) +
+    Math.cos(phi) * Math.cos(solarDec) * Math.sin(ws)
+  );
+}
+
+/**
  * FAO-56 Penman-Monteith Daily ET0 (mm/day), Equation 6.
  * Inputs:
  *   tMaxC, tMinC: °C
@@ -76,15 +92,7 @@ export function computeFao56ET0({
 
   // Extraterrestrial radiation Ra (MJ/m²/day) — FAO-56 Eq. 21
   const phi = (latDeg * Math.PI) / 180;
-  const dr = 1 + 0.033 * Math.cos(((2 * Math.PI) / 365) * doy);
-  const solarDec = 0.409 * Math.sin(((2 * Math.PI) / 365) * doy - 1.39);
-  const cosWs = Math.max(-1, Math.min(1, -Math.tan(phi) * Math.tan(solarDec)));
-  const ws = Math.acos(cosWs);
-  const Gsc = 0.0820; // MJ/m²/min
-  const Ra = ((24 * 60) / Math.PI) * Gsc * dr * (
-    ws * Math.sin(phi) * Math.sin(solarDec) +
-    Math.cos(phi) * Math.cos(solarDec) * Math.sin(ws)
-  );
+  const Ra = computeExtraterrestrialRadiation(latDeg, doy);
   // Clear-sky radiation Rso — FAO-56 Eq. 37
   const Rso = Math.max(0.1, (0.75 + 2e-5 * elevationM) * Ra);
   // Net shortwave radiation Rns (albedo = 0.23) — Eq. 38

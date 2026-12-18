@@ -1,6 +1,6 @@
 import { sanitizeNumber, haversineKm } from './dataEngine.js';
 import { evaluateAndCorrectForecast } from './forecastEngine.js';
-import { computeHeatIndexC, computeSPI, pearsonCorrelation, } from './scientificEngine.js';
+import { analyzeVegetationAndLand, computeHeatIndexC, computeSPI, pearsonCorrelation, } from './scientificEngine.js';
 import { KHUZESTAN_REGIONS } from './regions.js';
 export function runAllAstraVerificationTests() {
     const results = [];
@@ -77,6 +77,28 @@ export function runAllAstraVerificationTests() {
             throw new Error(`Expected negative SPI-3 for dry tail, got ${spi3}`);
         }
         return `Dry-tail synthetic benchmark produced SPI-3 = ${spi3}.`;
+    });
+    runCase('NDVI source labelling (observed MODIS vs climatic proxy)', 'scientific', () => {
+        const mkHist = () => {
+            const records = [];
+            for (let d = 0; d < 400; d++) {
+                const dt = new Date(Date.UTC(2025, 0, 1) + d * 86400000).toISOString().slice(0, 10);
+                records.push({ date: dt, precipitationMm: d % 9 === 0 ? 6 : 0, et0Mm: 4, tempMeanC: 24 });
+            }
+            return { records };
+        };
+        const region = KHUZESTAN_REGIONS[0];
+        const power = { records: [] };
+        const hist = mkHist();
+        const lastMonth = hist.records[hist.records.length - 1].date.slice(0, 7);
+        const proxyOnly = analyzeVegetationAndLand(region, hist, power, null);
+        if (proxyOnly.ndviObservedMonths !== 0 || !/proxy/.test(proxyOnly.ndviSource))
+            throw new Error('Proxy path must be labelled as proxy, not satellite');
+        const modis = { points: [1, 2, 3].map((k) => ({ date: `${lastMonth}-0${k}`, ndvi: 0.5 })) };
+        const withModis = analyzeVegetationAndLand(region, hist, power, modis);
+        if (withModis.ndviObservedMonths < 1 || withModis.ndviProxy !== 0.5)
+            throw new Error(`Observed NDVI not used (got ${withModis.ndviProxy})`);
+        return `proxy: "${proxyOnly.ndviSource}"; with MODIS: "${withModis.ndviSource}", latest NDVI=${withModis.ndviProxy}`;
     });
     runCase('Pearson correlation mathematical bounds', 'scientific', () => {
         const rPos = pearsonCorrelation([1, 2, 3, 4, 5], [2, 4, 6, 8, 10]);

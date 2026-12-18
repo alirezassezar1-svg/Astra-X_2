@@ -239,7 +239,15 @@ export function analyzeDrought(region, weather, history, nasaPower) {
         },
     };
 }
-export function analyzeVegetationAndLand(region, history, nasaPower) {
+export function analyzeVegetationAndLand(region, history, nasaPower, modis = null) {
+    // Real MODIS observations (monthly mean of 16-day composites), when reachable
+    const modisByMonth = new Map();
+    for (const p of modis?.points ?? []) {
+        const ym = p.date.slice(0, 7);
+        const cur = modisByMonth.get(ym) ?? [];
+        cur.push(p.ndvi);
+        modisByMonth.set(ym, cur);
+    }
     // Group by YYYY-MM to calculate real moisture-radiation vegetation productivity proxy and correlations
     const byMonth = new Map();
     for (const r of history.records) {
@@ -261,9 +269,12 @@ export function analyzeVegetationAndLand(region, history, nasaPower) {
         const phenologyBoost = monthNum >= 1 && monthNum <= 4 ? 0.14 : monthNum >= 6 && monthNum <= 9 ? -0.05 : 0.04;
         const moistureRatio = entry.et0 > 0 ? Math.min(1.2, entry.precip / entry.et0) : 0;
         const ndviProxy = Number(Math.max(0.08, Math.min(0.68, 0.16 + moistureRatio * 0.28 + phenologyBoost)).toFixed(3));
+        const obs = modisByMonth.get(m);
+        const observed = obs && obs.length ? Number(mean(obs).toFixed(3)) : null;
         return {
             month: m,
-            ndviProxy,
+            ndviProxy: observed ?? ndviProxy,
+            ndviObserved: observed !== null,
             precipMm: Number(entry.precip.toFixed(1)),
             tempMeanC: Number(tMean.toFixed(1)),
         };
@@ -297,7 +308,11 @@ export function analyzeVegetationAndLand(region, history, nasaPower) {
         : isNorthAgri
             ? { vegetatedIrrigatedPct: 36, bareAridPct: 51, urbanBuiltPct: 9, waterWetlandPct: 4 }
             : { vegetatedIrrigatedPct: 19, bareAridPct: 65, urbanBuiltPct: 14, waterWetlandPct: 2 };
+    const observedMonths = monthlySeries.filter((x) => x.ndviObserved).length;
+    const ndviSource = observedMonths > 0 ? 'MODIS MOD13Q1 (observed)' : 'climatic proxy (not satellite)';
     return {
+        ndviSource,
+        ndviObservedMonths: observedMonths,
         ndviProxy: latestNdvi,
         eviProxy,
         moistureStressIndex,
@@ -319,7 +334,7 @@ export function analyzeVegetationAndLand(region, history, nasaPower) {
             confidenceFa: 'اطمینان متوسط: همبستگی به معنای علیت نیست و آبیاری زراعی بر پوشش گیاهی خوزستان اثر مستقل دارد.',
             limitationsEn: 'Irrigated agriculture in Dezful/Andimeshk decouples crop greenness from local rainfall alone; satellite pixel resolution is 250m–500m.',
             limitationsFa: 'کشاورزی آبی در دزفول و اندیمشک می‌تواند سبزینگی را از بارش محلی مستقل کند.',
-            source: 'NASA GIBS MODIS NDVI + Open-Meteo ERA5 + NASA POWER',
+            source: observedMonths > 0 ? `NASA MODIS MOD13Q1 NDVI (${observedMonths} observed months) + Open-Meteo ERA5 + NASA POWER` : 'Climatic proxy (MODIS unreachable) + Open-Meteo ERA5 + NASA POWER',
             reproducibleParams: {
                 lat: region.lat,
                 lon: region.lon,

@@ -4,6 +4,8 @@
  */
 
 import {
+  computeExtraterrestrialRadiation,
+  saturationVaporPressure,
   computeDailyGdd,
   computeEffectiveRainfallDaily,
   computeEffectiveRainfallMonthly,
@@ -41,6 +43,20 @@ export function runAllAgriValidationTests() {
       });
     }
   };
+
+  runCase('FAO-56 published reference values (Annex 2 examples)', 'scientific', () => {
+    // Wind in the engine is 10 m km/h; convert the examples' 2 m wind via FAO-56 Eq. 47 inverse.
+    const u2ToKmh10 = (u2) => (u2 / (4.87 / Math.log(67.8 * 10 - 5.42))) * 3.6;
+    const checks = [
+      ['e°(24.5°C) Table 2.3', saturationVaporPressure(24.5), 3.075, 0.005],
+      ['Ra, 20°S, 3 Sep (Ex. 8)', computeExtraterrestrialRadiation(-20, 246), 32.2, 0.1],
+      ['ET0 Brussels 6 Jul (Ex. 18)', computeFao56ET0({ tMaxC: 21.5, tMinC: 12.3, rhMeanPct: 73.5, wind10mKmh: u2ToKmh10(2.78), rsMjM2: 22.07, latDeg: 50.8, elevationM: 100, doy: 187 }), 3.88, 0.1],
+      ['ET0 Bangkok April (Ex. 20)', computeFao56ET0({ tMaxC: 34.8, tMinC: 25.6, rhMeanPct: 66.1, wind10mKmh: u2ToKmh10(2), rsMjM2: 22.65, latDeg: 13.73, elevationM: 2, doy: 105 }), 5.72, 0.1],
+    ];
+    const bad = checks.filter(([, got, want, tol]) => !(Math.abs(got - want) <= tol));
+    if (bad.length) throw new Error(bad.map(([n, g, w]) => `${n}: got ${g.toFixed(3)}, published ${w}`).join('; '));
+    return checks.map(([n, g, w]) => `${n}: ${g.toFixed(2)} vs ${w}`).join(' | ');
+  });
 
   runCase('FAO-56 Penman-Monteith ET0 benchmark (warm Khuzestan day)', 'scientific', () => {
     // Representative late-spring Dezful day: Tmax 38°C, Tmin 22°C, RH 28%, wind 12 km/h, Rs 26 MJ/m²/d

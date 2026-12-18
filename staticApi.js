@@ -71,6 +71,28 @@ async function envelope(opts) {
         return json({ error: opts.failMsg, detail: error instanceof Error ? error.message : String(error) }, 502);
     }
 }
+
+// ---- MODIS NDVI (MOD13Q1, 250 m, 16-day) via ORNL DAAC web service — real satellite observations ----
+async function fetchModisNdvi(lat, lon) {
+    const base = 'https://modis.ornl.gov/rst/api/v1/MOD13Q1';
+    const q = `latitude=${lat}&longitude=${lon}`;
+    const dates = (await fetchWithRetry(`${base}/dates?${q}`, 1)).dates ?? [];
+    const cutoff = new Date(Date.now() - 400 * 86400_000).toISOString().slice(0, 10);
+    const recent = dates.filter((d) => d.calendar_date >= cutoff);
+    const points = [];
+    for (let i = 0; i < recent.length; i += 10) { // service allows max 10 dates per request
+        const chunk = recent.slice(i, i + 10);
+        const res = await fetchWithRetry(`${base}/subset?${q}&startDate=${chunk[0].modis_date}&endDate=${chunk[chunk.length - 1].modis_date}&kmAboveBelow=0&kmLeftRight=0`, 1);
+        for (const row of res.subset ?? []) {
+            if (!/NDVI/i.test(row.band ?? ''))
+                continue;
+            const raw = Number(row.data?.[0]);
+            if (Number.isFinite(raw) && raw > -2000) // -3000 = fill value
+                points.push({ date: row.calendar_date, ndvi: Number((raw * 0.0001).toFixed(4)) });
+        }
+    }
+    return points;
+}
 export async function apiFetch(input, init) {
     const u = new URL(input, 'http://local');
     const lat = parseCoordinate(u.searchParams.get('lat'), -90, 90, 32.4535);
@@ -98,6 +120,21 @@ export async function apiFetch(input, init) {
                     `&property=clay&property=sand&property=silt&property=phh2o&property=soc&property=bdod` +
                     `&depth=0-5cm&depth=5-15cm&depth=15-30cm&depth=30-60cm&value=mean`,
             });
+        case '/api/modis/ndvi': {
+            const key = `modis:${lat}:${lon}`;
+            const hit = memCache.get(key);
+            try {
+                if (hit && Date.now() < hit.expiresAt)
+                    return json(hit.data);
+                const points = await fetchModisNdvi(lat, lon);
+                const body = { provider: 'NASA MODIS MOD13Q1 v6.1 via ORNL DAAC', dataset: '250m 16-day NDVI (scale 0.0001)', source_url: 'https://modis.ornl.gov/data/modis_webservice.html', retrieval_time: new Date().toISOString(), data: points };
+                memCache.set(key, { data: body, retrievalTime: body.retrieval_time, expiresAt: Date.now() + 24 * 3600_000 });
+                return json(body);
+            }
+            catch (error) {
+                return json({ error: 'MODIS NDVI service unreachable', detail: error instanceof Error ? error.message : String(error) }, 502);
+            }
+        }
         case '/api/air-quality':
             return envelope({
                 key: `air:${lat}:${lon}`, ttl: 10 * 60_000, lat, lon,

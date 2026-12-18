@@ -436,3 +436,21 @@ export function clearAstraClientCache() {
         // Ignore
     }
 }
+
+/**
+ * Real MODIS NDVI observations (16-day composites). Returns null when the service is unreachable,
+ * so callers fall back to the climatic proxy and label it as such.
+ */
+export async function fetchModisNdviAdapter(lat, lon) {
+    try {
+        const resp = await apiFetch(`/api/modis/ndvi?lat=${lat}&lon=${lon}`);
+        if (!resp.ok)
+            return null;
+        const body = await resp.json();
+        const pts = Array.isArray(body.data) ? body.data : [];
+        return pts.length >= 3 ? { points: pts, retrievalTime: body.retrieval_time } : null;
+    }
+    catch {
+        return null;
+    }
+}
