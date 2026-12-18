@@ -1,0 +1,15 @@
+{
+  "name": "astra-x-agriculture",
+  "version": "2.1.0",
+  "description": "ASTRA-X: Khuzestan Earth Observation, Weather & Agricultural Intelligence Platform (static, serverless, GitHub Pages)",
+  "type": "module",
+  "author": "Alireza Yazdi",
+  "license": "MIT",
+  "scripts": {
+    "dev": "python3 -m http.server 3000",
+    "start": "python3 -m http.server 3000",
+    "build": "node -e \"console.log('ASTRA-X is static ES modules: no build step required.')\"",
+    "lint": "for f in *.js *.mjs; do node --check \"$f\" || exit 1; done",
+    "test": "node test.mjs"
+  }
+}

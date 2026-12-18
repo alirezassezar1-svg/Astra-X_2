@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ASTRA-X Agriculture Intelligence</title>
+    <meta
+      name="description"
+      content="Scientifically grounded Earth observation, weather, FAO-56 irrigation scheduling, planting calendar, crop suitability, and agricultural decision-support platform for Andimeshk, Dezful, and Northern Khuzestan."
+    />
+    <meta property="og:title" content="ASTRA-X Agriculture Intelligence" />
+    <meta
+      property="og:description"
+      content="Scientifically grounded Earth observation, weather, FAO-56 irrigation scheduling, planting calendar, crop suitability, and agricultural decision-support platform for Andimeshk, Dezful, and Northern Khuzestan."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Vazirmatn:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      html,body{margin:0;height:100%;background:#030712;color:#e2e8f0;font-family:system-ui,sans-serif}
+      #astra-boot{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:15px;letter-spacing:.05em;pointer-events:none}
+      #root:not(:empty) + #astra-boot{display:none}
+      #astra-err{position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;max-height:40%;overflow:auto;background:#7f1d1d;color:#fff;font:12px/1.5 monospace;padding:8px 10px;border-radius:8px;display:none;white-space:pre-wrap;direction:ltr}
+    </style>
+    <script>
+      window.__astraShowError = function (msg, soft) {
+        var el = document.getElementById('astra-err');
+        if (!el) return;
+        el.style.display = 'block';
+        if (soft) el.style.background = '#78350f';
+        el.textContent += (soft ? '[warning] ' : '[error] ') + msg + '\n';
+      };
+      window.addEventListener('error', function (e) {
+        var t = e.target;
+        if (t && t.tagName === 'IMG') return; // map tiles may be blocked on some networks; not fatal
+        var m = (t && t !== window && (t.src || t.href))
+          ? 'failed to load ' + (t.src || t.href)
+          : (e.message || 'unknown error') + (e.filename ? ' @ ' + e.filename.split('/').pop() + ':' + e.lineno : '');
+        window.__astraShowError(m);
+      }, true);
+      window.addEventListener('unhandledrejection', function (e) {
+        window.__astraShowError('promise: ' + (e.reason && e.reason.message ? e.reason.message : e.reason));
+      });
+      setTimeout(function () {
+        var r = document.getElementById('root');
+        if (r && !r.children.length) window.__astraShowError('UI did not render after 8s. Check network / CDN access.');
+      }, 8000);
+    </script>
+    <link rel="stylesheet" href="./index.css?v=2" />
+    <script>
+      window.litDisableBundleWarning = true;
+    </script>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
+          "three/": "https://cdn.jsdelivr.net/npm/three@0.186.0/",
+          "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.webgpu.js",
+          "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.tsl.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/",
+          "@pmndrs/uikit": "https://cdn.jsdelivr.net/npm/@pmndrs/uikit@1.0.77/dist/index.min.js",
+          "@pmndrs/uikit-pub-sub": "https://cdn.jsdelivr.net/npm/@pmndrs/uikit-pub-sub@1.0.77/dist/index.min.js",
+          "@pmndrs/msdfonts": "https://cdn.jsdelivr.net/npm/@pmndrs/msdfonts@1.0.77/dist/index.min.js",
+          "@pmndrs/msdfonts/inter": "https://cdn.jsdelivr.net/npm/@pmndrs/msdfonts@1.0.77/dist/inter.js",
+          "@pmndrs/msdfonts/": "https://cdn.jsdelivr.net/npm/@pmndrs/msdfonts@1.0.77/dist/",
+          "zod": "https://cdn.jsdelivr.net/npm/zod@4.4.3/+esm",
+          "@preact/signals-core": "https://cdn.jsdelivr.net/npm/@preact/signals-core@1.14.0/dist/signals-core.mjs",
+          "yoga-layout/load": "https://cdn.jsdelivr.net/npm/yoga-layout@3.2.1/dist/src/load.js",
+          "lit": "https://esm.sh/lit@3.3.1",
+          "lit/": "https://esm.sh/lit@3.3.1/",
+          "three-pathfinding": "https://cdn.jsdelivr.net/npm/three-pathfinding@1.3.0/dist/three-pathfinding.module.js",
+          "xrblocks": "https://cdn.jsdelivr.net/gh/google/xrblocks@build/xrblocks.js",
+          "xrblocks/addons/": "https://cdn.jsdelivr.net/gh/google/xrblocks@build/addons/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <div id="astra-boot">ASTRA-X · loading…</div>
+    <div id="astra-err"></div>
+    <script type="module" src="./index.js?v=2"></script>
+  </body>
+</html>
